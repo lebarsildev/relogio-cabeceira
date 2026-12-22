@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Relógio de Cabeceira</title>
+<meta name="claude:search" content="Relógio de tela cheia para iPad usado como relógio de quarto. Números grandes e finos, data em português e fundo abstrato animado (seda, dunas ou aurora) com cores que seguem a altura do sol. À noite o fundo se apaga e os números ficam âmbar. Também conhecido como bedside clock ou nightstand clock.">
+<style>
+  * { margin: 0; padding: 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
+  html, body { height: 100%; width: 100%; overflow: hidden; background: #000; }
+  :root { --u: min(1vw, 1.5vh); }
+
+  body {
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #fff;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+  }
+
+  /* ---------- fundo ---------- */
+  #bg {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #000; overflow: hidden;
+    -webkit-transition: background-color 20s linear;
+    transition: background-color 20s linear;
+  }
+
+  #sky { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; }
+  body.gl #sky { display: block; }
+  body.gl .blob { display: none; }
+
+  .blob {
+    position: absolute; width: 115vmax; height: 115vmax; opacity: 0;
+    -webkit-transition: opacity 12s linear, background-image 20s linear;
+    transition: opacity 12s linear, background-image 20s linear;
+    will-change: transform;
+  }
+  #b1 { left: -42vmax; top: -48vmax; -webkit-animation: d1 96s ease-in-out infinite alternate; animation: d1 96s ease-in-out infinite alternate; }
+  #b2 { right: -46vmax; top: -30vmax; -webkit-animation: d2 128s ease-in-out infinite alternate; animation: d2 128s ease-in-out infinite alternate; }
+  #b3 { left: 6vmax; bottom: -62vmax; -webkit-animation: d3 112s ease-in-out infinite alternate; animation: d3 112s ease-in-out infinite alternate; }
+
+  @-webkit-keyframes d1 { from { -webkit-transform: translate3d(0,0,0) scale(1); } to { -webkit-transform: translate3d(16vmax,10vmax,0) scale(1.22); } }
+  @keyframes d1 { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(16vmax,10vmax,0) scale(1.22); } }
+  @-webkit-keyframes d2 { from { -webkit-transform: translate3d(0,0,0) scale(1.14); } to { -webkit-transform: translate3d(-13vmax,14vmax,0) scale(1); } }
+  @keyframes d2 { from { transform: translate3d(0,0,0) scale(1.14); } to { transform: translate3d(-13vmax,14vmax,0) scale(1); } }
+  @-webkit-keyframes d3 { from { -webkit-transform: translate3d(0,0,0) scale(1); } to { -webkit-transform: translate3d(11vmax,-12vmax,0) scale(1.26); } }
+  @keyframes d3 { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(11vmax,-12vmax,0) scale(1.26); } }
+
+  /* ---------- palco ---------- */
+  #stage {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+    -webkit-transition: -webkit-transform 6s ease-in-out;
+    transition: transform 6s ease-in-out;
+  }
+
+  #card {
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+  }
+
+  #main { text-align: center; }
+
+  #time {
+    font-size: calc(var(--u) * 34); line-height: 1; font-weight: 200;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-feature-settings: "tnum" 1; font-feature-settings: "tnum" 1;
+    white-space: nowrap;
+    -webkit-transition: color 20s linear;
+    transition: color 20s linear;
+  }
+  #time .sep { position: relative; top: -0.075em; opacity: 0.55; margin: 0 0.012em; }
+  body.blink #time .sep { -webkit-animation: pulse 2s steps(1,end) infinite; animation: pulse 2s steps(1,end) infinite; }
+  @-webkit-keyframes pulse { 0%,50% { opacity: 0.55; } 50.01%,100% { opacity: 0.12; } }
+  @keyframes pulse { 0%,50% { opacity: 0.55; } 50.01%,100% { opacity: 0.12; } }
+
+  #secs { font-size: 0.19em; font-weight: 300; opacity: 0.4; margin-left: 0.09em; }
+  #ampm { font-size: 0.12em; font-weight: 500; opacity: 0.42; letter-spacing: 0.2em; margin-left: 0.13em; text-transform: uppercase; vertical-align: 0.6em; }
+
+  /* fio divisor = sinal de vida */
+  #rule {
+    position: relative; height: 2px; margin: calc(var(--u) * 2.4) auto calc(var(--u) * 2.2);
+    background: rgba(255,255,255,0.12); overflow: hidden;
+  }
+  #prog {
+    position: absolute; left: 0; top: 0; height: 100%; width: 0;
+    background: rgba(255,255,255,0.5);
+  }
+
+  #date {
+    font-size: calc(var(--u) * 5.4); font-weight: 400; line-height: 1.2;
+    letter-spacing: 0; opacity: 0.9; white-space: nowrap;
+  }
+
+  /* coluna lateral (conceito B) */
+  #side {
+    display: none; text-align: left;
+    margin-left: calc(var(--u) * 3); padding-left: calc(var(--u) * 3);
+    border-left: 1px solid rgba(255,255,255,0.14);
+  }
+  #sTemp { font-size: calc(var(--u) * 6.4); font-weight: 200; line-height: 1; letter-spacing: -0.02em; display: none; }
+  #sCond { font-size: calc(var(--u) * 2.1); font-weight: 400; opacity: 0.8; margin-top: calc(var(--u) * 0.8); }
+  #sWeek { font-size: calc(var(--u) * 3.2); font-weight: 500; opacity: 0.8; }
+  #sDate { font-size: calc(var(--u) * 3.4); font-weight: 300; margin-top: calc(var(--u) * 0.6); opacity: 0.8; white-space: nowrap; }
+  #sSun  { font-size: calc(var(--u) * 2.8); font-weight: 400; margin-top: calc(var(--u) * 1.8); opacity: 0.8; white-space: nowrap; }
+
+  body.secs #time { font-size: calc(var(--u) * 28); }
+  body.c-c.secs #time { font-size: calc(var(--u) * 27); }
+  body.c-b.secs #time { font-size: calc(var(--u) * 18.5); }
+
+  /* --- conceito A: Farol --- */
+  body.c-a #time { font-size: calc(var(--u) * 34); }
+
+  /* --- conceito B: Painel --- */
+  body.c-b #time { font-size: calc(var(--u) * 19); letter-spacing: -0.025em; }
+  body.c-b #date { display: none !important; }
+  body.c-b #side { display: block; }
+  body.c-b #rule { margin: calc(var(--u) * 1.8) auto 0; }
+
+  /* --- conceito C: Luz --- */
+  body.c-c #time { font-size: calc(var(--u) * 32); }
+
+  #dim {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: #000; opacity: 0; pointer-events: none;
+    -webkit-transition: opacity 1.2s linear; transition: opacity 1.2s linear;
+  }
+
+  #tap { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: transparent; }
+
+  #flash {
+    position: fixed; left: 50%; top: 50%;
+    -webkit-transform: translate(-50%,-50%); transform: translate(-50%,-50%);
+    font-size: 17px;
+    color: #fff;
+    background: rgba(0,0,0,0.55); border-radius: 999px;
+    padding: 10px 20px; opacity: 0; pointer-events: none;
+    -webkit-transition: opacity 0.5s ease; transition: opacity 0.5s ease;
+  }
+  #flash.on { opacity: 1; }
+
+  /* ---------- painel ---------- */
+  #panel {
+    position: fixed; left: 50%; bottom: 2.4vmin;
+    -webkit-transform: translateX(-50%) translateY(16px);
+    transform: translateX(-50%) translateY(16px);
+    width: 95%; max-width: 880px;
+    padding: 16px 20px 18px; border-radius: 26px;
+    background: rgba(14,14,16,0.94);
+    border: 1px solid rgba(255,255,255,0.09);
+    opacity: 0; pointer-events: none;
+    -webkit-transition: opacity 0.3s ease, -webkit-transform 0.3s ease;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  #panel.show {
+    opacity: 1; pointer-events: auto;
+    -webkit-transform: translateX(-50%) translateY(0);
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .row {
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-flex-wrap: wrap; flex-wrap: wrap;
+    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+    padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.055);
+  }
+  .row:first-child { border-top: 0; padding-top: 0; }
+  .row:last-child { padding-bottom: 0; }
+
+  .lab {
+    width: 88px; -webkit-flex-shrink: 0; flex-shrink: 0;
+    font-size: 14px; color: rgba(255,255,255,0.62);
+  }
+
+  button {
+    font-family: inherit; font-size: 15px;
+    color: rgba(255,255,255,0.82); background: transparent;
+    border: 1px solid rgba(255,255,255,0.13); border-radius: 999px;
+    padding: 0 16px; height: 44px; margin: 4px 7px 4px 0;
+    cursor: pointer; -webkit-appearance: none; appearance: none;
+  }
+  button.on {
+    background: rgba(255,255,255,0.92); border-color: rgba(255,255,255,0.92);
+    color: #121214; font-weight: 500;
+  }
+  button.sw { width: 44px; min-width: 44px; padding: 0; border-radius: 50%; }
+  button.sw.on { border-color: rgba(255,255,255,0.85); background: transparent; }
+  button.sw i { display: block; width: 22px; height: 22px; margin: 0 auto; border-radius: 50%; }
+
+  #hint {
+    position: fixed; left: 0; right: 0; bottom: 2.2vmin; text-align: center;
+    font-size: 15px;
+    color: rgba(255,255,255,0.75); pointer-events: none;
+    -webkit-transition: opacity 1.2s ease; transition: opacity 1.2s ease;
+  }
+  #hint.hide { opacity: 0; }
+</style>
+</head>
+<body class="c-c">
+
+<div id="bg">
+  <div class="blob" id="b1"></div>
+  <div class="blob" id="b2"></div>
+  <div class="blob" id="b3"></div>
+  <canvas id="sky"></canvas>
+</div>
+
+<div id="stage">
+  <div id="card">
+    <div id="main">
+      <div id="time"><span id="hh">00</span><span class="sep">:</span><span id="mm">00</span><span id="secs"></span><span id="ampm"></span></div>
+      <div id="rule"><div id="prog"></div></div>
+      <div id="date"></div>
+    </div>
+    <div id="side">
+      <div id="sTemp"></div>
+      <div id="sCond"></div>
+      <div id="sWeek"></div>
+      <div id="sDate"></div>
+      <div id="sSun"></div>
+    </div>
+  </div>
+</div>
+
+<div id="dim"></div>
+<div id="tap"></div>
+<div id="flash"></div>
+<div id="hint">Toque no centro para ajustes. Esquerda escurece, direita clareia.</div>
+
+<div id="panel">
+  <div class="row">
+    <span class="lab">Conceito</span>
+    <button data-set="concept" data-val="a">A · Farol</button>
+    <button data-set="concept" data-val="b">B · Painel</button>
+    <button data-set="concept" data-val="c">C · Luz</button>
+  </div>
+  <div class="row">
+    <span class="lab">Fundo</span>
+    <button data-set="sky" data-val="seda">Seda</button>
+    <button data-set="sky" data-val="dunas">Dunas</button>
+    <button data-set="sky" data-val="aurora">Aurora</button>
+    <button data-tog="move">Movimento</button>
+  </div>
+  <div class="row">
+    <span class="lab">Relógio</span>
+    <button data-set="h24" data-val="1">24h</button>
+    <button data-set="h24" data-val="0">12h</button>
+    <button data-tog="secs">Segundos</button>
+    <button data-tog="date">Data</button>
+    <button data-tog="blink">Piscar</button>
+  </div>
+  <div class="row">
+    <span class="lab">Cor</span>
+    <button class="sw" data-color="#ffffff"><i style="background:#ffffff"></i></button>
+    <button class="sw" data-color="#f3e2c6"><i style="background:#f3e2c6"></i></button>
+    <button class="sw" data-color="#ffab45"><i style="background:#ffab45"></i></button>
+    <button class="sw" data-color="#ff6a4d"><i style="background:#ff6a4d"></i></button>
+    <button class="sw" data-color="#a8291a"><i style="background:#a8291a"></i></button>
+    <button class="sw" data-color="#7fc8de"><i style="background:#7fc8de"></i></button>
+    <button class="sw" data-color="#8fd6ad"><i style="background:#8fd6ad"></i></button>
+  </div>
+  <div class="row">
+    <span class="lab">Brilho</span>
+    <button data-set="dim" data-val="0">100%</button>
+    <button data-set="dim" data-val="0.4">60%</button>
+    <button data-set="dim" data-val="0.7">30%</button>
+    <button data-set="dim" data-val="0.87">13%</button>
+    <button data-set="dim" data-val="0.96">Noturno</button>
+  </div>
+  <div class="row">
+    <span class="lab">Noite</span>
+    <button data-tog="wind">Entardecer âmbar</button>
+    <button data-tog="autodim">Escurecer sozinho</button>
+    <button data-tog="shift">Proteger tela</button>
+    <button id="fs">Tela cheia</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- estado ---------------- */
+
+  var D = {
+    concept: "c", sky: "aurora", move: 1,
+    h24: 1, secs: 0, date: 1, blink: 0,
+    wind: 1, autodim: 1, shift: 1,
+    dim: 0, color: "#ffffff"
+  };
+
+  var S = {};
+  for (var k in D) { if (D.hasOwnProperty(k)) { S[k] = D[k]; } }
+
+  try {
+    var raw = window.localStorage.getItem("bedclock.v6"), old = !raw;
+    if (old) { raw = window.localStorage.getItem("bedclock.v5"); }
+    if (raw) {
+      var sv = JSON.parse(raw);
+      for (var j in sv) { if (S.hasOwnProperty(j) && !(old && (j === "sky" || j === "concept"))) { S[j] = sv[j]; } }
+    }
+  } catch (e) {}
+
+  function save() {
+    try { window.localStorage.setItem("bedclock.v6", JSON.stringify(S)); } catch (e) {}
+  }
+
+  var el = {};
+  var ids = ["hh","mm","secs","ampm","date","time","rule","prog","stage","dim","bg","sky",
+             "panel","hint","flash","sTemp","sCond","sWeek","sDate","sSun","b1","b2","b3","tap","main","side"];
+  for (var i = 0; i < ids.length; i++) { el[ids[i]] = document.getElementById(ids[i]); }
+  var blobs = [el.b1, el.b2, el.b3];
+  var body = document.body;
+
+  var DIA = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+  var MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  function hex2rgb(h) {
+    return [parseInt(h.substr(1,2),16), parseInt(h.substr(3,2),16), parseInt(h.substr(5,2),16)];
+  }
+  function rgba(h, a) { var c = hex2rgb(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+  function mix(h1, h2, t) {
+    var a = hex2rgb(h1), b = hex2rgb(h2), o = "#";
+    for (var n = 0; n < 3; n++) {
+      var v = Math.round(a[n] + (b[n] - a[n]) * t).toString(16);
+      o += v.length < 2 ? "0" + v : v;
+    }
+    return o;
+  }
+
+  /* ---------------- sol ---------------- */
+
+  var LOCS = {
+    "America/Bahia": [-12.97, -38.51],
+    "America/Sao_Paulo": [-23.55, -46.63],
+    "America/Fortaleza": [-3.73, -38.52],
+    "America/Recife": [-8.05, -34.88],
+    "America/Belem": [-1.46, -48.50],
+    "America/Manaus": [-3.12, -60.02],
+    "America/Cuiaba": [-15.60, -56.10],
+    "America/Campo_Grande": [-20.45, -54.62],
+    "America/Porto_Velho": [-8.76, -63.90],
+    "America/Rio_Branco": [-9.97, -67.81],
+    "America/Noronha": [-3.85, -32.42]
+  };
+
+  var LOC = [-12.97, -38.51];
+  try {
+    var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (LOCS[tz]) { LOC = LOCS[tz]; }
+  } catch (e) {}
+
+  var RAD = Math.PI / 180;
+
+  function sunElevation(date) {
+    var n = date.getTime() / 86400000 + 2440587.5 - 2451545.0;
+    var L = (280.460 + 0.9856474 * n) % 360;
+    var g = ((357.528 + 0.9856003 * n) % 360) * RAD;
+    var lam = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * RAD;
+    var eps = (23.439 - 0.0000004 * n) * RAD;
+    var dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+    var ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+    var gmst = (18.697374558 + 24.06570982441908 * n) % 24;
+    var lst = (gmst * 15 + LOC[1]) * RAD;
+    var ha = lst - ra;
+    var la = LOC[0] * RAD;
+    return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha)) / RAD;
+  }
+
+  var sunTimes = { key: "", rise: "", set: "" };
+
+  function computeSunTimes(now) {
+    var key = now.toDateString();
+    if (sunTimes.key === key) { return; }
+    sunTimes.key = key;
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+    var prev = sunElevation(d), rise = "", set = "";
+    for (var mn = 3; mn <= 1440; mn += 3) {
+      var t = new Date(d.getTime() + mn * 60000);
+      var cur = sunElevation(t);
+      if (prev < -0.833 && cur >= -0.833 && !rise) { rise = pad(t.getHours()) + ":" + pad(t.getMinutes()); }
+      if (prev >= -0.833 && cur < -0.833 && !set) { set = pad(t.getHours()) + ":" + pad(t.getMinutes()); }
+      prev = cur;
+    }
+    sunTimes.rise = rise; sunTimes.set = set;
+  }
+
+  /* paletas ancoradas na altura do sol */
+  var NIGHT = { base: "#000000", c: ["#000000","#000000","#000000"], a: [0,0,0] };
+
+  var DAWN = [
+    { e: -16, base: "#05070f", c: ["#101a34","#17203e","#0d1228"], a: [0.26,0.2,0.16] },
+    { e:  -9, base: "#0d1430", c: ["#27255a","#53305a","#7a4446"], a: [0.42,0.34,0.26] },
+    { e:  -3, base: "#182044", c: ["#3d3a78","#9c4a65","#cf7a4c"], a: [0.54,0.46,0.34] },
+    { e:   0, base: "#22203c", c: ["#4d3f80","#b4505f","#e8904e"], a: [0.56,0.48,0.36] },
+    { e:   8, base: "#1d3450", c: ["#2f6c93","#8f6f5f","#e2ad6d"], a: [0.5,0.4,0.3] },
+    { e:  26, base: "#0a2c4a", c: ["#15648f","#2f9fb0","#f0c493"], a: [0.5,0.4,0.28] },
+    { e:  62, base: "#06304a", c: ["#0f6d93","#22a5a8","#f3d3a2"], a: [0.5,0.4,0.28] }
+  ];
+
+  var DUSK = [
+    { e: -16, base: "#05060e", c: ["#131430","#1b1838","#0c0d22"], a: [0.26,0.2,0.16] },
+    { e:  -9, base: "#120e28", c: ["#2f1f4a","#642c4c","#7e3730"], a: [0.44,0.36,0.28] },
+    { e:  -3, base: "#1c1538", c: ["#4e2a60","#a8435c","#cc6440"], a: [0.56,0.48,0.36] },
+    { e:   0, base: "#241a3e", c: ["#61336c","#bb5068","#ec8349"], a: [0.58,0.5,0.38] },
+    { e:   8, base: "#2b2442", c: ["#74407c","#c4607a","#f59c66"], a: [0.52,0.42,0.3] },
+    { e:  16, base: "#1f2350", c: ["#4b479a","#9468b4","#f7ab8c"], a: [0.5,0.4,0.28] },
+    { e:  28, base: "#0d2552", c: ["#1f58a8","#3f8fd0","#f6c096"], a: [0.5,0.4,0.28] },
+    { e:  62, base: "#06304a", c: ["#0f6d93","#22a5a8","#f3d3a2"], a: [0.5,0.4,0.28] }
+  ];
+
+  function lerpPalette(tab, e) {
+    if (e <= tab[0].e) { return tab[0]; }
+    for (var n = 1; n < tab.length; n++) {
+      if (e <= tab[n].e) {
+        var p = tab[n - 1], q = tab[n];
+        var t = (e - p.e) / (q.e - p.e);
+        var out = { base: mix(p.base, q.base, t), c: [], a: [] };
+        for (var m = 0; m < 3; m++) {
+          out.c.push(mix(p.c[m], q.c[m], t));
+          out.a.push(p.a[m] + (q.a[m] - p.a[m]) * t);
+        }
+        return out;
+      }
+    }
+    return tab[tab.length - 1];
+  }
+
+  function skyFor(now) {
+    var e = sunElevation(now);
+    if (e < -17) { return { p: NIGHT, e: e }; }
+    var rising = sunElevation(new Date(now.getTime() + 600000)) > e;
+    return { p: lerpPalette(rising ? DAWN : DUSK, e), e: e };
+  }
+
+  /* ---------------- fundo abstrato (WebGL) ----------------
+     Desenhado em meia resolucao a 20 quadros/s para poupar o iPad;
+     para por completo quando o fundo esta apagado. Sem WebGL, ficam os
+     campos de cor em CSS. */
+
+  var Sky = (function () {
+    var FRAG = [
+      "precision highp float;",
+      "uniform vec2 R; uniform float T, K, M; uniform vec3 B, C1, C2, C3;",
+      "float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }",
+
+      // seda: dobras largas com brilho na crista
+      "vec3 seda(vec2 p){",
+      "  vec2 q = p * 1.5; q = mat2(.86,-.5,.5,.86) * q;",
+      "  q.x += .55 * sin(q.y * 1.3 + T * .21);",
+      "  q.y += .42 * sin(q.x * 1.7 - T * .17 + 1.3);",
+      "  q.x += .30 * sin(q.y * 2.6 + T * .13 + 4.1);",
+      "  q.y += .20 * sin(q.x * 3.4 - T * .19 + 2.2);",
+      "  float f = q.y * 4.6 + .9 * sin(q.x * 1.2 + T * .11);",
+      "  float s = .5 + .5 * sin(f);",
+      "  float sheen = pow(s, 14.0) + .35 * pow(.5 + .5 * sin(f * 2. + 1.1), 10.0);",
+      "  float body = smoothstep(.0, 1.0, s);",
+      "  float zone = .5 + .5 * sin(q.x * .9 + T * .07);",
+      "  vec3 c = mix(B * .5, C1 * .95, body);",
+      "  c = mix(c, C2 * .8, body * zone * .75);",
+      "  c += C3 * sheen * (.10 + .32 * zone);",
+      "  return c; }",
+
+      // dunas: planos sobrepostos, com luz na borda
+      "vec3 dunas(vec2 p){",
+      "  vec3 c = mix(C2 * .85, C1 * .6, smoothstep(.05, .5, p.y));",
+      "  c += C3 * .42 * exp(-3.4 * length(p - vec2(.45, .30)));",
+      "  for (int i = 0; i < 6; i++) {",
+      "    float k = float(i);",
+      "    float y = .30 - k * .145",
+      "      + .085 * sin(p.x * (1.5 + k * .22) + T * (.10 + k * .018) + k * 2.1)",
+      "      + .035 * sin(p.x * (3.1 + k * .30) - T * .13 + k * 1.3);",
+      "    float d = y - p.y;",
+      "    float m = smoothstep(-.003, .003, d);",
+      "    vec3 h = mix(C2, C1, k / 5.0) * mix(1.05, .7, k / 5.0);",
+      "    h = mix(h, B * .7, smoothstep(.0, .34, d));",
+      "    h += C3 * .26 * exp(-max(d, 0.) * 26.0) * (.45 + .55 * sin(p.x * 1.6 + k + T * .09));",
+      "    c = mix(c * (1. - .28 * exp(-max(-d, 0.) * 14.0)), h, m);",
+      "  }",
+      "  return c; }",
+
+      // aurora: cortinas de luz
+      "vec3 aurora(vec2 p){",
+      "  vec3 c = mix(B * .55, B * .22, smoothstep(-.5, .5, p.y));",
+      "  for (int i = 0; i < 3; i++) {",
+      "    float k = float(i);",
+      "    float y0 = -.30 + k * .17 + .15 * sin(p.x * (1.5 + k * .5) + T * (.16 + k * .03) + k * 2.4)",
+      "      + .06 * sin(p.x * 4.1 - T * .22 + k);",
+      "    float d = p.y - y0;",
+      "    float g = smoothstep(-.05, .03, d) * exp(-max(d, 0.) * (2.7 - k * .3));",
+      "    float r = .72 + .28 * sin(p.x * (13. + k * 5.) + 2.2 * sin(p.x * 3. + T * .2) + T * .35 + k * 3.);",
+      "    float v = .55 + .45 * sin(p.x * 1.4 - T * .12 + k * 1.9);",
+      "    vec3 h = k < .5 ? C2 : (k < 1.5 ? C1 * 1.15 : mix(C1, C3, .55));",
+      "    c += h * g * r * v * .95;",
+      "  }",
+      "  return c; }",
+
+      "void main(){",
+      "  vec2 p = (gl_FragCoord.xy - .5 * R) / R.y;",
+      "  vec3 c = M < .5 ? seda(p) : (M < 1.5 ? dunas(p) : aurora(p));",
+      "  c = c / (1. + .55 * dot(c, vec3(.3,.59,.11)));",
+      "  c *= 1. - .30 * dot(p, p);",
+      "  c = c * K + (hash(gl_FragCoord.xy) - .5) * .008 * step(.01, K);",
+      "  gl_FragColor = vec4(c, 1.); }"
+    ].join("\n");
+
+    var cv = el.sky, gl = null, U = {}, mode = 0, moving = true;
+    var cur = null, goal = null, k = 0, kGoal = 0, t = 40, last = 0, dead = false, force = 0;
+    var MODES = { seda: 0, dunas: 1, aurora: 2 };
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function sh(type, src) {
+      var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o);
+      if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { throw new Error(gl.getShaderInfoLog(o)); }
+      return o;
+    }
+
+    function init() {
+      try {
+        var opt = { antialias: false, depth: false, alpha: false, powerPreference: "low-power" };
+        gl = cv.getContext("webgl", opt) || cv.getContext("experimental-webgl", opt);
+        if (!gl) { return false; }
+        var pr = gl.createProgram();
+        gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }"));
+        gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG));
+        gl.linkProgram(pr);
+        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { throw new Error("link"); }
+        gl.useProgram(pr);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+        var loc = gl.getAttribLocation(pr, "a");
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        var n = ["R","T","K","M","B","C1","C2","C3"];
+        for (var i = 0; i < n.length; i++) { U[n[i]] = gl.getUniformLocation(pr, n[i]); }
+        return true;
+      } catch (e) { if (window.console) { console.warn("fundo sem WebGL:", e.message); } gl = null; return false; }
+    }
+
+    function size() {
+      var W = window.innerWidth || 1024, H = window.innerHeight || 768;
+      var q = Math.min(1, 900 / Math.max(W, H));
+      cv.width = Math.max(2, Math.round(W * q)); cv.height = Math.max(2, Math.round(H * q));
+      force = 1;
+    }
+
+    function flat(p) {
+      var o = [], h = [p.base, p.c[0], p.c[1], p.c[2]];
+      for (var i = 0; i < 4; i++) { var c = hex2rgb(h[i]); o.push(c[0] / 255, c[1] / 255, c[2] / 255); }
+      return o;
+    }
+
+    function frame(now) {
+      window.requestAnimationFrame(frame);
+      if (!gl || dead || !goal || now - last < 48) { return; }
+      var dt = Math.min(0.1, (now - last) / 1000); last = now;
+      var change = Math.abs(kGoal - k) > 0.002;
+      k += (kGoal - k) * Math.min(1, dt * 0.9);
+      if (!change) { k = kGoal; }
+      for (var i = 0; i < 12; i++) {
+        var df = goal[i] - cur[i];
+        if (Math.abs(df) > 0.002) { change = true; cur[i] += df * Math.min(1, dt * 0.9); } else { cur[i] = goal[i]; }
+      }
+      var run = moving && !calm && k > 0;
+      if (!run && !change && !force) { return; }
+      if (run) { t += dt * 0.6; }
+      force = 0;
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.uniform2f(U.R, cv.width, cv.height);
+      gl.uniform1f(U.T, t); gl.uniform1f(U.K, k); gl.uniform1f(U.M, mode);
+      gl.uniform3f(U.B, cur[0], cur[1], cur[2]);
+      gl.uniform3f(U.C1, cur[3], cur[4], cur[5]);
+      gl.uniform3f(U.C2, cur[6], cur[7], cur[8]);
+      gl.uniform3f(U.C3, cur[9], cur[10], cur[11]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    var ok = init();
+    function mark() {
+      if (ok && !dead) { if (body.className.indexOf("gl") < 0) { body.className += " gl"; } }
+      else { body.className = body.className.replace(/\s*\bgl\b/, ""); }
+    }
+    if (ok) {
+      size();
+      window.addEventListener("resize", size, false);
+      cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); dead = true; mark(); }, false);
+      cv.addEventListener("webglcontextrestored", function () { ok = init(); dead = !ok; mark(); size(); }, false);
+      window.requestAnimationFrame(frame);
+    }
+
+    return {
+      set: function (p, a) {
+        // em preto total mantem as cores e so apaga a intensidade
+        if (a > 0 && p !== NIGHT) { goal = flat(p); kGoal = a; } else { kGoal = 0; if (!goal) { goal = flat(NIGHT); } }
+        if (!cur) { cur = goal.slice(0); k = kGoal; }
+        force = 1;
+      },
+      style: function (name, mv) { mode = MODES[name] || 0; moving = !!mv; force = 1; mark(); }
+    };
+  })();
+
+  /* ---------------- entardecer âmbar ---------------- */
+
+  var WIND_START = 21.5, WIND_LEN = 0.75;
+
+  function windFactor(now) {
+    if (!S.wind) { return 0; }
+    var t = now.getHours() + now.getMinutes() / 60;
+    if (t < 5) { return 1; }
+    if (t < 5.75) { return clamp((5.75 - t) / 0.75, 0, 1); }
+    if (t < WIND_START) { return 0; }
+    return clamp((t - WIND_START) / WIND_LEN, 0, 1);
+  }
+
+  /* ---------------- pintura ---------------- */
+
+  var lastSky = "", lastDate = "", lastSide = "";
+
+  function paint(now) {
+    var sky = skyFor(now);
+    var w = windFactor(now);
+    var p = sky.p;
+
+    // o entardecer âmbar apaga o céu
+    var fade = 1 - w;
+
+    var baseCol = p.base;
+    if (S.concept === "a") { baseCol = mix("#000000", p.base, 0.3 * fade); }
+    else { baseCol = mix("#000000", p.base, fade); }
+
+    var alphaMul = (S.concept === "a" ? 0 : (S.concept === "b" ? 0.55 : 1)) * fade;
+
+    var key = baseCol + "|" + alphaMul.toFixed(2) + "|" + p.c.join("");
+    if (key !== lastSky) {
+      lastSky = key;
+      el.bg.style.backgroundColor = baseCol;
+      Sky.set(p, alphaMul);
+      for (var n = 0; n < 3; n++) {
+        var col = p.c[n];
+        blobs[n].style.backgroundImage =
+          "radial-gradient(circle closest-side, " + rgba(col, 0.95) + " 0%, " + rgba(col, 0.45) + " 42%, " + rgba(col, 0) + " 74%)";
+        blobs[n].style.opacity = p.a[n] * alphaMul;
+      }
+    }
+
+    // cor do texto migra para âmbar no entardecer
+    var txt = w > 0 ? mix(S.color, "#ff9b45", w) : S.color;
+    el.time.style.color = txt;
+    el.date.style.color = txt;
+    el.side.style.color = txt;
+    el.prog.style.background = rgba(txt, 0.45);
+    el.rule.style.background = rgba(txt, 0.13);
+
+    el.time.style.textShadow = "0 0.01em 0.14em rgba(0,0,0,0.28)";
+
+    // peso tipográfico acompanha o brilho
+    // de noite, sem toque, escurece ate NIGHT_DIM; de dia nunca escurece sozinho
+    var night = S.autodim && deepIdle ? NIGHT_DIM * w : 0;
+    var eff = clamp(Math.max(effectiveDim(), night), 0, 1);
+    el.time.style.fontWeight = 200 + Math.round(eff * 3) * 100;
+    el.dim.style.opacity = eff;
+  }
+
+  /* ---------------- relógio ---------------- */
+
+  function draw() {
+    var now = new Date();
+    var h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+
+    if (S.h24) { el.hh.textContent = pad(h); el.ampm.textContent = ""; }
+    else {
+      var h12 = h % 12; if (h12 === 0) { h12 = 12; }
+      el.hh.textContent = "" + h12;
+      el.ampm.textContent = h < 12 ? "am" : "pm";
+    }
+    el.mm.textContent = pad(m);
+    el.secs.textContent = S.secs ? pad(s) : "";
+
+    // sinal de vida: o fio preenche ao longo do minuto
+    if (s === 0) {
+      el.prog.style.webkitTransition = "none";
+      el.prog.style.transition = "none";
+      el.prog.style.width = "0%";
+      void el.prog.offsetWidth;
+      el.prog.style.webkitTransition = "width 1s linear";
+      el.prog.style.transition = "width 1s linear";
+    } else {
+      el.prog.style.width = ((s + 1) / 60 * 100) + "%";
+    }
+
+    var short = DIA[now.getDay()] + ", " + now.getDate() + " de " + MES[now.getMonth()];
+    if (S.date && short !== lastDate) { el.date.textContent = short; lastDate = short; }
+    el.date.style.display = S.date ? "block" : "none";
+
+    if (S.concept === "b") {
+      computeSunTimes(now);
+      var week = DIA[now.getDay()], full = now.getDate() + " de " + MES[now.getMonth()];
+      var sunLine = (sunTimes.rise ? "\u2191 " + sunTimes.rise : "") + (sunTimes.set ? "   \u2193 " + sunTimes.set : "");
+      var sideKey = week + full + sunLine;
+      if (sideKey !== lastSide) {
+        lastSide = sideKey;
+        el.sWeek.textContent = week;
+        el.sDate.textContent = full;
+        el.sSun.textContent = sunLine;
+      }
+    }
+
+    if (S.shift) {
+      var total = h * 60 + m;
+      var dx = ((total % 9) - 4) * 0.4, dy = ((total % 7) - 3) * 0.4;
+      el.stage.style.webkitTransform = "translate(" + dx + "vmin," + dy + "vmin)";
+      el.stage.style.transform = "translate(" + dx + "vmin," + dy + "vmin)";
+    } else {
+      el.stage.style.webkitTransform = "translate(0,0)";
+      el.stage.style.transform = "translate(0,0)";
+    }
+
+    paint(now);
+  }
+
+  function tick() {
+    draw();
+    window.setTimeout(tick, 1000 - (Date.now() % 1000) + 15);
+  }
+
+  /* ---------------- brilho ---------------- */
+
+  var NIGHT_DIM = 0.6;
+  var STEPS = [0, 0.4, 0.7, 0.87, 0.96, 0.995];
+  var deepIdle = false, blackout = false;
+
+  function effectiveDim() {
+    if (blackout) { return 0.995; }
+    return S.dim;
+  }
+
+  function nearestStep() {
+    var best = 0, bd = 9;
+    for (var n = 0; n < STEPS.length; n++) {
+      var d = Math.abs(STEPS[n] - S.dim);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best;
+  }
+
+  function stepDim(dir) {
+    var n = clamp(nearestStep() + dir, 0, STEPS.length - 1);
+    S.dim = STEPS[n];
+    blackout = false;
+    flash(Math.round((1 - S.dim) * 100) + "%");
+    apply();
+  }
+
+  var flashTimer = null;
+  function flash(txt) {
+    el.flash.textContent = txt;
+    el.flash.className = "on";
+    if (flashTimer) { window.clearTimeout(flashTimer); }
+    flashTimer = window.setTimeout(function () { el.flash.className = ""; }, 1100);
+  }
+
+  /* ---------------- aplicar ---------------- */
+
+  function apply() {
+    body.className = "c-" + S.concept + (S.blink ? " blink" : "") + (S.secs ? " secs" : "");
+    lastSky = ""; lastDate = ""; lastSide = "";
+    Sky.style(S.sky, S.move);
+
+    var btns = el.panel.getElementsByTagName("button");
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i], on = false;
+      if (b.getAttribute("data-tog")) { on = !!S[b.getAttribute("data-tog")]; }
+      else if (b.getAttribute("data-set")) { on = String(S[b.getAttribute("data-set")]) === b.getAttribute("data-val"); }
+      else if (b.getAttribute("data-color")) { on = S.color === b.getAttribute("data-color"); }
+      if (on) { if (b.className.indexOf("on") < 0) { b.className += " on"; } }
+      else { b.className = b.className.replace(/\s*on/g, ""); }
+    }
+
+    draw();
+    save();
+    if (S.concept === "b") { loadWeather(); }
+  }
+
+  /* ---------------- painel ---------------- */
+
+  var panelTimer = null;
+
+  function showPanel() {
+    if (el.panel.className.indexOf("show") < 0) { el.panel.className = "show"; }
+    if (panelTimer) { window.clearTimeout(panelTimer); }
+    panelTimer = window.setTimeout(hidePanel, 20000);
+  }
+  function hidePanel() { el.panel.className = ""; }
+
+  var idleTimer = null;
+  function wake() {
+    if (deepIdle) { deepIdle = false; draw(); }
+    if (idleTimer) { window.clearTimeout(idleTimer); }
+    idleTimer = window.setTimeout(function () { deepIdle = true; draw(); }, 90000);
+  }
+
+  /* ---------------- zonas de toque ---------------- */
+
+  var holdTimer = null, held = false, lastTapAt = 0, pendingTap = null;
+
+  function onDown(x) {
+    held = false;
+    holdTimer = window.setTimeout(function () {
+      held = true;
+      wake();
+      showPanel();
+    }, 600);
+  }
+
+  function onUp(x) {
+    if (holdTimer) { window.clearTimeout(holdTimer); holdTimer = null; }
+    if (held) { return; }
+    wake();
+
+    if (el.panel.className.indexOf("show") >= 0) { hidePanel(); return; }
+
+    var now = Date.now();
+    if (now - lastTapAt < 320) {
+      if (pendingTap) { window.clearTimeout(pendingTap); pendingTap = null; }
+      lastTapAt = 0;
+      blackout = !blackout;
+      flash(blackout ? "apagado" : "ligado");
+      draw();
+      return;
+    }
+    var third = window.innerWidth / 3;
+    if (x > third && x < third * 2) { showPanel(); return; }
+    lastTapAt = now;
+    var left = x < third;
+    pendingTap = window.setTimeout(function () {
+      pendingTap = null;
+      stepDim(left ? 1 : -1);
+    }, 330);
+  }
+
+  el.tap.addEventListener("touchstart", function (ev) { onDown(ev.touches[0].clientX); }, false);
+  el.tap.addEventListener("touchend", function (ev) {
+    var x = ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0].clientX : window.innerWidth / 2;
+    ev.preventDefault();
+    onUp(x);
+  }, false);
+  el.tap.addEventListener("mousedown", function (ev) { onDown(ev.clientX); }, false);
+  el.tap.addEventListener("mouseup", function (ev) { onUp(ev.clientX); }, false);
+
+  el.panel.addEventListener("click", function (ev) {
+    var b = ev.target;
+    while (b && b.tagName !== "BUTTON" && b !== el.panel) { b = b.parentNode; }
+    if (!b || b === el.panel) { return; }
+
+    wake(); showPanel();
+
+    if (b.id === "fs") {
+      var d = document.documentElement;
+      try {
+        if (d.webkitRequestFullscreen) { d.webkitRequestFullscreen(); }
+        else if (d.requestFullscreen) { d.requestFullscreen(); }
+        else { b.textContent = "Use Compartilhar \u203A Tela de Início"; }
+      } catch (e3) { b.textContent = "Use Compartilhar \u203A Tela de Início"; }
+      return;
+    }
+
+    var tog = b.getAttribute("data-tog");
+    var set = b.getAttribute("data-set");
+    var col = b.getAttribute("data-color");
+
+    if (tog) { S[tog] = S[tog] ? 0 : 1; }
+    else if (set) {
+      var v = b.getAttribute("data-val");
+      if (set === "dim") { S.dim = parseFloat(v); blackout = false; }
+      else if (set === "concept") { S.concept = v; }
+      else if (set === "sky") { S.sky = v; if (S.concept === "a") { S.concept = "c"; } }
+      else { S[set] = parseInt(v, 10); }
+    } else if (col) { S.color = col; }
+
+    apply();
+  }, false);
+
+  /* ---------------- clima (conceito B, opcional) ---------------- */
+
+  var weatherAt = 0;
+
+  var CODES = {
+    0: "Céu limpo", 1: "Quase limpo", 2: "Parcialmente nublado", 3: "Nublado",
+    45: "Névoa", 48: "Névoa", 51: "Garoa", 53: "Garoa", 55: "Garoa",
+    61: "Chuva fraca", 63: "Chuva", 65: "Chuva forte",
+    71: "Neve", 73: "Neve", 75: "Neve", 80: "Pancadas", 81: "Pancadas", 82: "Pancadas fortes",
+    95: "Tempestade", 96: "Tempestade", 99: "Tempestade"
+  };
+
+  function loadWeather() {
+    if (S.concept !== "b") { return; }
+    if (Date.now() - weatherAt < 900000) { return; }
+    weatherAt = Date.now();
+    try {
+      var url = "https://api.open-meteo.com/v1/forecast?latitude=" + LOC[0] +
+                "&longitude=" + LOC[1] + "&current=temperature_2m,weather_code&timezone=auto";
+      fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.current && typeof d.current.temperature_2m === "number") {
+          el.sTemp.textContent = Math.round(d.current.temperature_2m) + "\u00B0";
+          el.sTemp.style.display = "block";
+          el.sCond.textContent = CODES[d.current.weather_code] || "";
+        }
+      })["catch"](function () {});
+    } catch (e4) {}
+  }
+
+  /* ---------------- início ---------------- */
+
+  window.setTimeout(function () { el.hint.className = "hide"; }, 10000);
+  window.addEventListener("orientationchange", function () { window.setTimeout(draw, 350); }, false);
+
+  apply();
+  wake();
+  tick();
+  window.setInterval(loadWeather, 900000);
+})();
+</script>
+</body>
+</html>
